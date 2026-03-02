@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Portfolio Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100 min-h-screen p-6">
+
+    <div class="max-w-2xl w-full bg-white rounded-2xl shadow-2xl p-8 mx-auto">
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-bold text-gray-800">Add New <span class="text-orange-500">Project</span></h2>
+            <p class="text-gray-500 mt-2">নতুন প্রজেক্টের তথ্য এখানে দিন</p>
+        </div>  
+        <form id="projectForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="col-span-2 md:col-span-1">
+                <label class="block text-sm font-semibold mb-1">Project Title*</label>
+                <input type="text" id="title" placeholder="e.g. E-commerce Website" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-orange-500 outline-none" required>
+            </div>
+            <div class="col-span-2 md:col-span-1">
+                <label class="block text-sm font-semibold mb-1">Category*</label>
+                <input type="text" id="category" placeholder="e.g. Web Development" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-orange-500 outline-none" required>
+            </div>
+            <div class="col-span-2">
+                <label class="block text-sm font-semibold mb-1">Image URL*</label>
+                <input type="text" id="image" placeholder="https://unsplash.com/photos/..." class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-orange-500 outline-none" required>
+            </div>
+            <div class="col-span-2 md:col-span-1">
+                <label class="block text-sm font-semibold mb-1">Live Demo Link</label>
+                <input type="text" id="liveLink" placeholder="https://myproject.com" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-orange-500 outline-none">
+            </div>
+            <div class="col-span-2 md:col-span-1">
+                <label class="block text-sm font-semibold mb-1">GitHub Link</label>
+                <input type="text" id="githubLink" placeholder="https://github.com/..." class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-orange-500 outline-none">
+            </div>
+            <div class="col-span-2">
+                <label class="block text-sm font-semibold mb-1">Short Description</label>
+                <textarea id="description" rows="3" placeholder="Briefly describe the project..." class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-orange-500 outline-none"></textarea>
+            </div>
+            <button type="submit" class="col-span-2 bg-orange-500 text-white font-bold py-3 rounded-lg hover:bg-orange-600 transition-all transform hover:scale-[1.02]">
+                <i class='bx bx-plus-circle mr-2'></i> Add to Portfolio
+            </button>
+        </form>
+        <p id="message" class="mt-6 text-center font-bold"></p>
+    </div>
+
+    <div class="max-w-2xl w-full bg-white rounded-2xl shadow-2xl p-8 mt-10 mx-auto">
+        <h3 class="text-2xl font-bold text-gray-800 mb-6 text-center">Manage <span class="text-red-500">Projects</span></h3>
+        <div id="admin-project-list" class="space-y-4">
+            <p class="text-center text-gray-500">Loading projects...</p>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('projectForm');
+        const listContainer = document.getElementById('admin-project-list');
+
+        // প্রজেক্ট সেভ করা
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const projectData = {
+                title: document.getElementById('title').value,
+                category: document.getElementById('category').value,
+                image: document.getElementById('image').value,
+                liveLink: document.getElementById('liveLink').value,
+                githubLink: document.getElementById('githubLink').value,
+                description: document.getElementById('description').value
+            };
+
+            try {
+                const response = await fetch('http://localhost:5000/api/projects', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(projectData)
+                });
+                if (response.ok) {
+                    document.getElementById('message').innerText = "✅ Project Added Successfully!";
+                    document.getElementById('message').className = "mt-6 text-center font-bold text-green-600";
+                    form.reset();
+                    fetchAdminProjects(); // লিস্ট আপডেট
+                }
+            } catch (err) {
+                document.getElementById('message').innerText = "❌ Error: Server not running!";
+                document.getElementById('message').className = "mt-6 text-center font-bold text-red-600";
+            }
+        });
+
+        // লিস্ট লোড করা
+        async function fetchAdminProjects() {
+            try {
+                const response = await fetch('http://localhost:5000/api/projects');
+                const projects = await response.json();
+                listContainer.innerHTML = projects.length ? '' : '<p class="text-center">No projects found.</p>';
+                projects.forEach(project => {
+                    const item = document.createElement('div');
+                    item.className = "flex justify-between items-center p-4 border rounded-lg bg-gray-50 shadow-sm";
+                    item.innerHTML = `
+                        <div>
+                            <p class="font-bold text-gray-800">${project.title}</p>
+                            <p class="text-xs text-gray-500 uppercase">${project.category}</p>
+                        </div>
+                        <button onclick="deleteProject('${project._id}')" class="text-red-500 hover:bg-red-500 hover:text-white p-2 rounded-lg transition">
+                            <i class='bx bx-trash text-xl'></i>
+                        </button>
+                    `;
+                    listContainer.appendChild(item);
+                });
+            } catch (err) {
+                listContainer.innerHTML = '<p class="text-red-500 text-center">Failed to load projects.</p>';
+            }
+        }
+
+        // ডিলিট করা
+        async function deleteProject(id) {
+            if (confirm("Are you sure?")) {
+                await fetch(`http://localhost:5000/api/projects/${id}`, { method: 'DELETE' });
+                fetchAdminProjects();
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', fetchAdminProjects);
+    </script>
+    <script src="admin.js"></script>
+</body>
+</html>
